@@ -128,8 +128,6 @@ REMOVE_PACKAGES=(
     hd-idle
     luci-app-hd-idle
 
-    ttyd
-    luci-app-ttyd
 
     coremark
     iperf
@@ -219,6 +217,17 @@ clone_pinned \
     "master" \
     "1e8ef5fe225c1bce32691e2f69543d6fb94dcabb" \
     "$FWRT_DIR/package/luci-app-zerotier"
+
+echo "Fetching MaoFan LuCI theme..."
+clone_pinned \
+    "huladabang/luci-theme-maofan" \
+    "main" \
+    "89b5af1e742555a44489b7154c128337ea28db13" \
+    "$THIRD_PARTY/luci-theme-maofan"
+
+rm -rf "$FWRT_DIR/package/luci-theme-maofan"
+cp -a "$THIRD_PARTY/luci-theme-maofan/packages/luci-theme-maofan" \
+    "$FWRT_DIR/package/luci-theme-maofan"
 
 echo "Fetching Mihomo source..."
 clone_pinned \
@@ -353,6 +362,13 @@ ENABLE_PACKAGES=(
     adguardhome
     luci-app-adguardhome
 
+    # Web terminal (installed, but not exposed/enabled by default)
+    ttyd
+    luci-app-ttyd
+
+    # MaoFan LuCI theme
+    luci-theme-maofan
+
     # UPnP
     miniupnpd-nftables
     luci-app-upnp
@@ -400,6 +416,8 @@ echo "  - AdGuardHome: core + LuCI installed; enabled=0"
 echo "  - UPnP: retained"
 echo "  - vlmcsd: installed"
 echo "  - ZeroTier: installed"
+echo "  - ttyd: installed; service remains disabled until configured"
+echo "  - MaoFan: LuCI theme installed"
 
 echo
 echo "The upstream R28S device image is selected separately by"

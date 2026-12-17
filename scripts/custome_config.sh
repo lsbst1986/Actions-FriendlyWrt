@@ -324,7 +324,7 @@ if marker not in source:
     replacement = (
         "./scripts/feeds update -a"
         + " && rm -rf feeds/packages/lang/golang"
-        + " && git clone --depth=1 --branch 26.x "
+        + " && git clone --depth=1 --branch 27.x "
           "https://github.com/sbwml/packages_lang_golang "
           "feeds/packages/lang/golang"
         + " && ./scripts/feeds install -a"

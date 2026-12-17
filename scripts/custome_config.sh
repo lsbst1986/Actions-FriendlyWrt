@@ -115,7 +115,6 @@ REMOVE_PACKAGES=(
     wsdd2
     vsftpd
 
-    nlbwmon
     luci-app-nlbwmon
 
     sqm-scripts
@@ -218,16 +217,26 @@ clone_pinned \
     "1e8ef5fe225c1bce32691e2f69543d6fb94dcabb" \
     "$FWRT_DIR/package/luci-app-zerotier"
 
-echo "Fetching MaoFan LuCI theme..."
+echo "Fetching complete MaoFan package suite..."
 clone_pinned \
     "huladabang/luci-theme-maofan" \
     "main" \
     "89b5af1e742555a44489b7154c128337ea28db13" \
     "$THIRD_PARTY/luci-theme-maofan"
 
-rm -rf "$FWRT_DIR/package/luci-theme-maofan"
-cp -a "$THIRD_PARTY/luci-theme-maofan/packages/luci-theme-maofan" \
-    "$FWRT_DIR/package/luci-theme-maofan"
+# Import every OpenWrt package from the pinned upstream packages/ tree.
+# Result: package/maofan/{maofan-data,maofan-stun,luci-app-maofan,luci-theme-maofan}
+rm -rf "$FWRT_DIR/package/maofan"
+mkdir -p "$FWRT_DIR/package/maofan"
+cp -a "$THIRD_PARTY/luci-theme-maofan/packages/." \
+    "$FWRT_DIR/package/maofan/"
+
+for pkg in maofan-data maofan-stun luci-app-maofan luci-theme-maofan; do
+    if [ ! -f "$FWRT_DIR/package/maofan/$pkg/Makefile" ]; then
+        echo "ERROR: MaoFan package missing Makefile: $pkg"
+        exit 1
+    fi
+done
 
 echo "Fetching Mihomo source..."
 clone_pinned \
@@ -366,8 +375,12 @@ ENABLE_PACKAGES=(
     ttyd
     luci-app-ttyd
 
-    # MaoFan LuCI theme
+    # Complete MaoFan dashboard suite (all five required packages)
+    maofan-data
+    maofan-stun
+    luci-app-maofan
     luci-theme-maofan
+    nlbwmon
 
     # UPnP
     miniupnpd-nftables
@@ -417,7 +430,7 @@ echo "  - UPnP: retained"
 echo "  - vlmcsd: installed"
 echo "  - ZeroTier: installed"
 echo "  - ttyd: installed; service remains disabled until configured"
-echo "  - MaoFan: LuCI theme installed"
+echo "  - MaoFan: dashboard, collector, STUN probe, theme and nlbwmon installed"
 
 echo
 echo "The upstream R28S device image is selected separately by"

@@ -96,7 +96,7 @@ jobs:
 
     - name: Validate MaoFan packages and run upstream tests
       run: |
-        cd third_party/luci-theme-maofan
+        cd project/third_party/luci-theme-maofan
         python3 scripts/build-ipk.py
         python3 scripts/check-js.py
         node --test tests/core.test.mjs

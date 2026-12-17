@@ -300,14 +300,19 @@ if marker not in source:
     if source.count(needle) != 1:
         raise SystemExit(
             "ERROR: FriendlyWrt build.sh feed-install hook changed; "
-            "cannot safely apply MosDNS package override."
+            "cannot safely apply custom Go and MosDNS package sources."
         )
 
     replacement = (
-        needle
-        + "\n\t\t"
+        "./scripts/feeds update -a"
+        + " && rm -rf feeds/packages/lang/golang"
+        + " && git clone --depth=1 --branch 26.x "
+          "https://github.com/sbwml/packages_lang_golang "
+          "feeds/packages/lang/golang"
+        + " && ./scripts/feeds install -a"
+        + "\\n\\t\\t"
         + marker
-        + "\n\t\trm -f package/feeds/packages/mosdns "
+        + "\\n\\t\\trm -f package/feeds/packages/mosdns "
           "package/feeds/packages/v2ray-geodata "
           "package/feeds/packages/geo2txt "
           "package/feeds/luci/luci-app-mosdns"

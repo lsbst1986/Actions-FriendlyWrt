@@ -227,6 +227,27 @@ clone_pinned \
     "af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0" \
     "$THIRD_PARTY/mihomo"
 
+
+# The rootfs is shared by all boards of the RK3528 family.
+# Do not inherit the upstream R2S-specific device selector.
+set_config "CONFIG_TARGET_rockchip_armv8_DEVICE_friendlyarm_nanopi-r2s" "n"
+
+# This LuCI package enables its init script in postinst by default.
+# Keep AdGuard Home fully installed but disabled until the user opts in.
+AGH_LUCI_MAKEFILE="$FWRT_DIR/package/luci-app-adguardhome/Makefile"
+python3 - "$AGH_LUCI_MAKEFILE" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+old = '\t/etc/init.d/AdGuardHome enable >/dev/null 2>&1'
+new = '\t/etc/init.d/AdGuardHome disable >/dev/null 2>&1'
+if old not in source:
+    raise SystemExit("ERROR: AdGuardHome postinst hook changed; refusing unsafe edit.")
+path.write_text(source.replace(old, new, 1))
+PY
+
 # --------------------------------------------------
 # 3. Set DNS defaults to match the agreed architecture
 # --------------------------------------------------
@@ -328,7 +349,6 @@ ENABLE_PACKAGES=(
     luci-app-adguardhome
 
     # UPnP
-    miniupnpd
     miniupnpd-nftables
     luci-app-upnp
 

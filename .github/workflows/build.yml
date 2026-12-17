@@ -1,8 +1,9 @@
 name: Build FriendlyWrt
 
 on:
-  watch:
-    types: started
+  workflow_dispatch:
+  push:
+    branches: [r28s-25.12-build]
 jobs:
   prepare_release:
     runs-on: ubuntu-22.04
@@ -11,7 +12,7 @@ jobs:
     - name: Get release tag
       id: release_tag
       run: |
-        release_tag="FriendlyWrt-$(date +%Y-%m-%d)"
+        release_tag="FriendlyWrt-25.12-R28S-$(date -u +%Y%m%d-%H%M%S)"
         echo "release_tag=$release_tag" >> $GITHUB_OUTPUT
 
     - name: Create empty release
@@ -33,8 +34,8 @@ jobs:
     if: github.event.repository.owner.id == github.event.sender.id
     strategy:
       matrix:
-        VERSION: ['25.12', '24.10']
-        SET: [docker, non-docker]
+        VERSION: ['25.12']
+        SET: [non-docker]
 
     steps:
     - name: Checkout
@@ -66,7 +67,7 @@ jobs:
         mkdir project
         cd project
         repo init --depth=1 -u https://github.com/friendlyarm/friendlywrt_manifests -b master-v${{ matrix.VERSION }} \
-                -m rk3399.xml --repo-url=https://github.com/friendlyarm/repo  --no-clone-bundle
+                -m rk3528.xml --repo-url=https://github.com/friendlyarm/repo  --no-clone-bundle
 
         repo sync -c friendlywrt --no-clone-bundle
         repo sync -c configs --no-clone-bundle
@@ -88,7 +89,7 @@ jobs:
         DIST_DIR=friendlywrt$(echo ${{ matrix.VERSION }}|awk -F . '{print $1}')${SUFFIX}
         CONFIG=rockchip${SUFFIX}
         cat > .current_config.mk <<EOL
-        . device/friendlyelec/rk3399/base.mk
+        . device/friendlyelec/rk3528/base.mk
         TARGET_IMAGE_DIRNAME=${DIST_DIR}
         TARGET_FRIENDLYWRT_CONFIG=${CONFIG}
         EOL
@@ -116,6 +117,26 @@ jobs:
       run: |
         cd project/friendlywrt
         make -j1 V=s
+
+    - name: Build and install offline Mihomo ARM64 core
+      run: |
+        cd project
+        source .current_config.mk
+        GO_BIN="${FRIENDLYWRT_SRC}/staging_dir/hostpkg/bin/go"
+        if [ ! -x "$GO_BIN" ]; then
+          echo "ERROR: OpenWrt host Go compiler not found at $GO_BIN"
+          find "${FRIENDLYWRT_SRC}/staging_dir" -type f -name go -perm -111 -print || true
+          exit 1
+        fi
+        "$GO_BIN" version
+        cd third_party/mihomo
+        mkdir -p "../../${FRIENDLYWRT_SRC}/${FRIENDLYWRT_ROOTFS}/etc/openclash/core"
+        CGO_ENABLED=0 GOOS=linux GOARCH=arm64 "$GO_BIN" build \
+          -tags with_gvisor -trimpath -ldflags="-s -w" \
+          -o "../../${FRIENDLYWRT_SRC}/${FRIENDLYWRT_ROOTFS}/etc/openclash/core/clash_meta" .
+        chmod 0755 "../../${FRIENDLYWRT_SRC}/${FRIENDLYWRT_ROOTFS}/etc/openclash/core/clash_meta"
+        file "../../${FRIENDLYWRT_SRC}/${FRIENDLYWRT_ROOTFS}/etc/openclash/core/clash_meta"
+        test -s "../../${FRIENDLYWRT_SRC}/${FRIENDLYWRT_ROOTFS}/etc/openclash/core/clash_meta"
 
     - name: Create rootfs package
       id: create_rootfs_package
@@ -187,9 +208,9 @@ jobs:
 
     strategy:
       matrix:
-        VERSION: ['25.12', '24.10']
-        CPU: [rk3328, rk3528, rk3399, rk3566, rk3568, rk3576, rk3588]
-        SET: [docker, non-docker]
+        VERSION: ['25.12']
+        CPU: [rk3528]
+        SET: [non-docker]
     steps:
     - name: Checkout
       uses: actions/checkout@v4
